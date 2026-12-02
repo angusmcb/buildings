@@ -603,7 +603,8 @@ export function mountMap(element,props,auth,submit,accountError) {
     const username=auth.username;
     root.querySelector('.account-status').textContent=username?'Logged in as '+username:'Log in to HF to use your GPU allowance';
     accountAction.textContent=username?'Log out':'Log in with Hugging Face';
-    accountMessage.textContent=message||(username?'Hugging Face account connected.':'Sign in to use your Hugging Face GPU allowance.');
+    accountMessage.textContent=message||(username?'Hugging Face account connected.':'');
+    accountMessage.hidden=!accountMessage.textContent;
     accountAction.hidden=false;
   }
   account.addEventListener('toggle',()=>{if(account.open) refreshAccount();});

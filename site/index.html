@@ -14,6 +14,7 @@
 <body>
 <div class="tracker">
   <div class="tracker-map" aria-label="Map of South Sudan"></div>
+  <div class="tracker-header-stack">
   <header class="tracker-header tracker-panel">
     <h1>South Sudan Settlement Tracker</h1>
     <div class="mode-bar">
@@ -56,16 +57,18 @@
     </section>
     <div class="selection-hint" role="status" aria-live="polite" hidden></div>
   </header>
+  <section class="archive-legend tracker-panel" aria-labelledby="archive-legend-title">
+    <h2 id="archive-legend-title">Building change</h2>
+    <div class="archive-legend-ramp" role="img" aria-label="Buildings no longer detected in rust, no change in grey, and new buildings detected in teal"></div>
+    <div class="archive-legend-labels"><span>Buildings no longer detected</span><span>No change</span><span>New buildings detected</span></div>
+  </section>
+  </div>
   <div class="tracker-map-key">
     <div class="tracker-scale"></div>
     <div class="flooding-legend tracker-panel" hidden>
       <span>Days flooded · <span class="flooding-legend-year">2025</span></span>
       <div class="flooding-ramp" aria-hidden="true"></div>
       <div class="flooding-ramp-labels"><span>0</span><span>90+ days</span></div>
-    </div>
-    <div class="archive-legend tracker-panel" aria-label="Building change key">
-      <div class="archive-legend-ramp" role="img" aria-label="Buildings no longer detected in rust, no change in grey, and new buildings detected in teal"></div>
-      <div class="archive-legend-labels"><span>Buildings no longer detected</span><span>No change</span><span>New buildings detected</span></div>
     </div>
     <div class="tracker-legend tracker-panel" hidden>
       <div class="legend-heading"><div class="legend-items"></div></div>

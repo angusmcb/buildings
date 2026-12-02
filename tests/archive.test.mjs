@@ -22,3 +22,18 @@ test('reuses a prefetched range and falls back to a fresh header after invalidat
     offset: 1, length: 2, etag: '"new"',
   });
 });
+
+test('uses a shortened prefix for the startup read and covered ranges only', async () => {
+  const data = Uint8Array.from([1, 2, 3, 4]).buffer;
+  const etag = '"embedded"';
+  const source = prefetchedArchiveSource({
+    getKey: () => 'archive',
+    getBytes: async (offset, length) => ({offset, length}),
+  }, {data, etag});
+
+  assert.deepEqual(await source.getBytes(0, 16384), {data, etag});
+  assert.deepEqual(await source.getBytes(2, 2, undefined, etag), {data: data.slice(2, 4), etag});
+  assert.deepEqual(await source.getBytes(2, 3, undefined, etag), {offset: 2, length: 3});
+  assert.deepEqual(await source.getBytes(2, 2, undefined, '"changed"'), {offset: 2, length: 2});
+  assert.deepEqual(await source.getBytes(0, 16384), {offset: 0, length: 16384});
+});

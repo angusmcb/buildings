@@ -1,5 +1,6 @@
 import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {PMTiles} from 'pmtiles';
 import {prefetchArchive} from '../site/assets/archive.js';
 
 const site = new URL('../site/', import.meta.url);
@@ -15,6 +16,39 @@ function inline(tag, source, attributes = '') {
     throw new Error('Inline ' + tag + ' contains an HTML closing tag.');
   }
   return '<' + tag + attributes + '>\n' + source + '\n</' + tag + '>';
+}
+
+async function inlineArchiveStartup(url) {
+  const prefix = await prefetchArchive(url, 5000);
+  if (prefix?.etag) {
+    try {
+      const source = {
+        getKey: () => url,
+        getBytes: async (offset, length) => ({...prefix, data: prefix.data.slice(offset, offset + length)}),
+      };
+      const archive = new PMTiles(source);
+      const header = await archive.getHeader();
+      const rootEnd = header.rootDirectoryOffset + header.rootDirectoryLength;
+      if (header.specVersion === 3 && rootEnd <= prefix.data.byteLength) {
+        const root = await archive.cache.getDirectory(source, header.rootDirectoryOffset, header.rootDirectoryLength, header);
+        const firstLeaf = root.find(entry => entry.runLength === 0);
+        const firstLeafEnd = firstLeaf ? header.leafDirectoryOffset + firstLeaf.offset + firstLeaf.length : rootEnd;
+        // Keep the first leaf when it fits so the initial tiles can be requested directly.
+        const end = firstLeafEnd <= prefix.data.byteLength ? Math.max(rootEnd, firstLeafEnd) : rootEnd;
+        const base64 = JSON.stringify(Buffer.from(prefix.data, 0, end).toString('base64'));
+        const etag = JSON.stringify(prefix.etag).replaceAll('<', '\\u003c');
+        return `window.settlementArchivePrefetch = {
+  data: Uint8Array.from(atob(${base64}), byte => byte.charCodeAt(0)).buffer,
+  etag: ${etag},
+};`;
+      }
+    } catch {
+      // Keep the viewer usable when the tile host returns an invalid prefix.
+    }
+  }
+  console.warn('PMTiles startup range unavailable for embedding. The viewer will prefetch it.');
+  const safeUrl = JSON.stringify(url).replaceAll('<', '\\u003c');
+  return 'window.settlementArchivePrefetch = (' + prefetchArchive + ')(' + safeUrl + ');';
 }
 
 const [template, config, coverage, light, dark, css, entry, ...modules] = await Promise.all([
@@ -72,10 +106,10 @@ if (/^\s*import\s/m.test(script)) {
   throw new Error('Update the inline build to include the new module imports.');
 }
 
-const defaultArchiveUrl = JSON.stringify(config.preprocessed_maps[config.default_archive].url).replaceAll('<', '\\u003c');
+const defaultArchiveUrl = config.preprocessed_maps[config.default_archive].url;
+const archiveStartup = await inlineArchiveStartup(defaultArchiveUrl);
 const html = template
-  .replace('<!-- archive-prefetch -->', () => inline('script',
-    'window.settlementArchivePrefetch = (' + prefetchArchive + ')(' + defaultArchiveUrl + ');'))
+  .replace('<!-- archive-prefetch -->', () => inline('script', archiveStartup))
   .replace('<!-- map-bootstrap -->', () => '<script type="application/json" id="map-bootstrap">' + bootstrap + '</script>')
   .replace('<link rel="stylesheet" href="./assets/map.css">', () => inline('style', maplibreCss + '\n' + css))
   .replace('<script type="module" src="./assets/main.js"></script>', () => [

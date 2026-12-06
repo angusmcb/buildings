@@ -170,3 +170,4 @@
   .tracker .mode-bar{margin:2px 0 4px}
   .tracker .map-modes button,.tracker .about-link{padding:2px 0 5px}
 }
+.tracker .raster-map{z-index:0}

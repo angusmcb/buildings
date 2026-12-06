@@ -18,7 +18,7 @@ async function start() {
   } catch (error) {
     accountError = error.message;
   }
-  mountMap(document.body, config,
+  await mountMap(document.body, config,
     account, createSpaceClient(config.space, account.getToken, account.clear), accountError);
 }
 

@@ -145,11 +145,41 @@ export function mountMap(element,props,auth,submit,accountError) {
   function feature(area) {
     return area ? {type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[area.ring]}}]} : empty;
   }
-  const map = new maplibregl.Map({
-    container, style:props.map_styles[theme], bounds:coverage.bounds,
-    fitBoundsOptions:{padding:30}, renderWorldCopies:false, minZoom:1, maxPitch:0,
-    dragRotate:false, touchPitch:false, attributionControl:false,
+  const about=root.querySelector('.about-overlay'),aboutLink=root.querySelector('.about-link'),aboutClose=root.querySelector('.about-close');
+  let aboutInert=[];
+  function setAboutOpen(open) {
+    const aboutSiblings=[...root.children].filter(child=>child!==about);
+    about.hidden=!open;
+    if(open){aboutInert=aboutSiblings.map(child=>child.inert);aboutSiblings.forEach(child=>child.inert=true);aboutClose.focus();}
+    else {aboutSiblings.forEach((child,index)=>child.inert=aboutInert[index]||false);aboutLink.focus();}
+  }
+  aboutLink.addEventListener('click',()=>setAboutOpen(true));
+  aboutClose.addEventListener('click',()=>setAboutOpen(false));
+  about.addEventListener('click',event=>{if(event.target===about)setAboutOpen(false);});
+  about.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){event.preventDefault();setAboutOpen(false);}
+    if(event.key==='Tab'){
+      const controls=[...about.querySelectorAll('button,a[href]')],first=controls[0],last=controls[controls.length-1];
+      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+    }
   });
+  let map;
+  try {
+    map = new maplibregl.Map({
+      container, style:props.map_styles[theme], bounds:coverage.bounds,
+      fitBoundsOptions:{padding:30}, renderWorldCopies:false, minZoom:1, maxPitch:0,
+      dragRotate:false, touchPitch:false, attributionControl:false,
+    });
+  } catch (error) {
+    if (!error.message?.includes('Failed to initialize WebGL')) throw error;
+    // MapLibre may already have inserted a canvas and registered DOM listeners.
+    const replacement=document.createElement('div');
+    replacement.className='tracker-map raster-map';
+    replacement.setAttribute('aria-label',container.getAttribute('aria-label'));
+    container.replaceWith(replacement);
+    return mountRasterArchive(root,replacement,props,loadScript,announce);
+  }
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
   map.addControl(new maplibregl.ScaleControl({maxWidth:100,unit:'metric'}),'bottom-left');
   root.querySelector('.tracker-scale').append(container.querySelector('.maplibregl-ctrl-scale'));
@@ -896,25 +926,6 @@ export function mountMap(element,props,auth,submit,accountError) {
   });
   thesisToggle.addEventListener('change',()=>{
     installArchiveLayer();setDisplay();
-  });
-  const about=root.querySelector('.about-overlay'),aboutLink=root.querySelector('.about-link'),aboutClose=root.querySelector('.about-close');
-  const aboutSiblings=[...root.children].filter(child=>child!==about);
-  let aboutInert=[];
-  function setAboutOpen(open) {
-    about.hidden=!open;
-    if(open){aboutInert=aboutSiblings.map(child=>child.inert);aboutSiblings.forEach(child=>child.inert=true);aboutClose.focus();}
-    else {aboutSiblings.forEach((child,index)=>child.inert=aboutInert[index]||false);aboutLink.focus();}
-  }
-  aboutLink.addEventListener('click',()=>setAboutOpen(true));
-  aboutClose.addEventListener('click',()=>setAboutOpen(false));
-  about.addEventListener('click',event=>{if(event.target===about)setAboutOpen(false);});
-  about.addEventListener('keydown',event=>{
-    if(event.key==='Escape'){event.preventDefault();setAboutOpen(false);}
-    if(event.key==='Tab'){
-      const controls=[...about.querySelectorAll('button,a[href]')],first=controls[0],last=controls[controls.length-1];
-      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
-      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
-    }
   });
   new ResizeObserver(()=>{
     map.resize();

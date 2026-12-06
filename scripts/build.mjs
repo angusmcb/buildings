@@ -62,6 +62,7 @@ const [template, config, coverage, light, dark, css, entry, ...modules] = await 
   read('assets/account.js'),
   read('assets/archive.js'),
   read('assets/map.js'),
+  read('assets/raster-map.js'),
   read('assets/space.js'),
 ]);
 
@@ -73,6 +74,7 @@ const [maplibreCss, maplibre, pmtiles, projection, flooding] = await Promise.all
   readDependency('@geomatico/maplibre-cog-protocol/dist/index.js'),
 ]);
 const optionalScripts = [
+  ['leaflet', 'leaflet', withoutSourceMap(await readDependency('leaflet/dist/leaflet.js'))],
   ['projection', 'proj4', withoutSourceMap(projection)],
   ['flooding', 'maplibre-cog-protocol', withoutSourceMap(flooding)],
 ];
@@ -87,6 +89,7 @@ const licenseNotices = await Promise.all([
   readDependency('maplibre-gl/dist/LICENSE.txt'),
   readFile(new URL('../licenses/pmtiles.txt', import.meta.url), 'utf8'),
   readDependency('fflate/LICENSE'),
+  readDependency('leaflet/LICENSE'),
   readDependency('proj4/LICENSE.md'),
   readDependency('@geomatico/maplibre-cog-protocol/LICENSE'),
 ]);
@@ -123,5 +126,6 @@ await mkdir(new URL('assets/', dist), {recursive: true});
 await Promise.all([
   writeFile(new URL('index.html', dist), html),
   writeFile(new URL('third-party-licenses.txt', dist), licenseNotices.join('\n\n')),
+  writeFile(new URL('assets/leaflet.css', dist), await readDependency('leaflet/dist/leaflet.css')),
   ...optionalAssets.map(([path, source]) => writeFile(new URL(path, dist), source)),
 ]);

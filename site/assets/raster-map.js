@@ -30,9 +30,6 @@ async function mountRasterArchive(root, container, props, loadScript, announce) 
     attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://carto.com/attributions">© CARTO</a>',
     noWrap: true,
   }).addTo(map);
-  L.geoJSON(props.coverage.coverage, {
-    interactive: false, style: {color: '#666', weight: 1, fill: false},
-  }).addTo(map);
 
   let layer;
   const buttons = root.querySelectorAll('#archive-controls [data-archive]');
@@ -42,16 +39,24 @@ async function mountRasterArchive(root, container, props, loadScript, announce) 
     const source = new pmtiles.PMTiles(spec.url);
     const tiles = L.gridLayer({bounds, noWrap: true, maxNativeZoom: spec.maxzoom});
     tiles.createTile = function(coords, done) {
-      const tile = document.createElement('img');
-      tile.alt = '';
+      const tile = document.createElement('div');
       const controller = new AbortController();
       tile.cancel = () => controller.abort();
       source.getZxy(coords.z, coords.x, coords.y, controller.signal).then(result => {
         if (controller.signal.aborted) return;
         if (!result) { done(null, tile); return; }
-        tile.onload = () => done(null, tile);
-        tile.onerror = () => done(new Error('Invalid raster tile'), tile);
-        tile.src = URL.createObjectURL(new Blob([result.data]));
+        const image = new Image();
+        image.alt = '';
+        image.onload = () => {
+          if (controller.signal.aborted) return;
+          tile.append(image);
+          done(null, tile);
+        };
+        image.onerror = () => {
+          if (!controller.signal.aborted) done(new Error('Invalid raster tile'), tile);
+        };
+        tile.imageUrl = URL.createObjectURL(new Blob([result.data]));
+        image.src = tile.imageUrl;
       }).catch(error => {
         if (!controller.signal.aborted) done(error, tile);
       });
@@ -59,8 +64,7 @@ async function mountRasterArchive(root, container, props, loadScript, announce) 
     };
     tiles.on('tileunload', ({tile}) => {
       tile.cancel();
-      tile.onload = tile.onerror = null;
-      if (tile.src) URL.revokeObjectURL(tile.src);
+      if (tile.imageUrl) URL.revokeObjectURL(tile.imageUrl);
     });
     tiles.on('tileerror', () => announce('Some building tiles could not load. Check your connection and reload the page.', true));
     announce(notice);

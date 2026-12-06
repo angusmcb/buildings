@@ -95,7 +95,7 @@ const licenseNotices = await Promise.all([
 ]);
 
 // Keep the data editable as JSON and ship it in the initial HTML response.
-const bootstrap = JSON.stringify({...config, coverage, map_styles: {light, dark}, vendor_scripts: vendorScripts})
+const bootstrap = JSON.stringify({...config, carto_basemap_key: process.env.CARTO_BASEMAP_KEY, coverage, map_styles: {light, dark}, vendor_scripts: vendorScripts})
   .replaceAll('<', '\\u003c');
 // These modules have no dependencies of their own. Their exports are
 // in scope in the inline module, so remove the corresponding entry imports.

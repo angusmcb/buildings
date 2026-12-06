@@ -24,8 +24,8 @@ async function mountRasterArchive(root, container, props, loadScript, announce) 
   const bounds = [[south, west], [north, east]];
   const map = L.map(container, {minZoom: 1, maxZoom: 18, zoomControl: false}).fitBounds(bounds);
   L.control.zoom({position: 'bottomright'}).addTo(map);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://carto.com/attributions">© CARTO</a>',
     noWrap: true,
   }).addTo(map);
   L.geoJSON(props.coverage.coverage, {
